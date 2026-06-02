@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>صيدلية ومعمل غسق - المطورة بواسطة شركة أمطار للحلول التقنية</title>
+    <meta name="author" content="Omar Youssef Al-Bathani">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <style>
+        :root{
+            --primary:#1abc9c;
+            --secondary:#2c3e50;
+            --success:#27ae60;
+            --danger:#e74c3c;
+            --info:#2980b9;
+            --warning:#f39c12;
+            --bg:#ecf0f1;
+            --soft:#f9fbfc;
+            --border:#dfe6e9;
+            --text:#2d3436;
+            --shadow:0 2px 10px rgba(0,0,0,.08);
+        }
+        *{box-sizing:border-box}
+        body{
+            font-family:Tahoma,Arial,sans-serif;
+            background:var(--bg);
+            margin:0;
+            display:flex;
+            flex-direction:column;
+            min-height:100vh;
+            color:var(--text)
+        }
+        header{
+            background:var(--secondary);
+            color:#fff;
+            padding:12px 20px;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            border-bottom:4px solid var(--primary);
+            gap:12px;
+            flex-wrap:wrap
+        }
+        header h2{margin:0}
+        .app-shell{display:flex;flex:1;overflow:hidden}
+        .sidebar{
+            width:260px;
+            background:#34495e;
+            color:#fff;
+            overflow-y:auto;
+            box-shadow:var(--shadow)
+        }
+        .sidebar .brand{
+            padding:16px;
+            border-bottom:1px solid rgba(255,255,255,.08);
+            background:rgba(255,255,255,.03)
+        }
+        .sidebar button{
+            width:100%;
+            padding:14px 16px;
+            border:none;
+            background:none;
+            color:#fff;
+            text-align:right;
+            cursor:pointer;
+            border-bottom:1px solid rgba(255,255,255,.07);
+            font-size:14px;
+            font-weight:bold;
+            transition:.25s
+        }
+        .sidebar button:hover,.sidebar button.active{background:var(--primary)}
+        .content{flex:1;padding:20px;overflow-y:auto}
+        .screen{display:none}
+        .screen.active{display:block}
+        .card{
+            background:#fff;
+            padding:15px;
+            margin-bottom:15px;
+            border-radius:10px;
+            box-shadow:var(--shadow);
+            border:1px solid rgba(0,0,0,.03)
+        }
+        .flex-row{display:flex;gap:15px;flex-wrap:wrap}
+        .flex-1{flex:1;min-width:260px}
+        .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+        .btn{
+            padding:8px 12px;
+            border:none;
+            cursor:pointer;
+            font-size:13px;
+            border-radius:5px;
+            color:#fff;
+            transition:.2s;
+            margin-top:4px
+        }
+        .btn:hover{opacity:.92}
+        .btn-primary{background:var(--success)}
+        .btn-danger{background:var(--danger)}
+        .btn-info{background:var(--info)}
+        .btn-warning{background:var(--warning);color:#000}
+        .btn-dark{background:var(--secondary)}
+        .btn-sm{padding:6px 10px;font-size:12px}
+        input,select,textarea{
+            width:100%;
+            padding:9px;
+            border:1px solid #ccc;
+            border-radius:5px;
+            outline:none;
+            transition:.2s;
+            background:#fff
+        }
+        input:focus,select:focus,textarea:focus{
+            border-color:var(--primary);
+            box-shadow:0 0 0 3px rgba(26,188,156,.12)
+        }
+        label{
+            display:block;
+            font-size:13px;
+            margin-bottom:4px;
+            font-weight:bold;
+            color:var(--secondary)
+        }
+        table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:10px;
+            font-size:13px
+        }
+        th,td{
+            border:1px solid var(--border);
+            padding:8px;
+            text-align:center;
+            vertical-align:middle
+        }
+        th{background:var(--secondary);color:#fff}
+        tr.low-stock{background:#fff3cd}
+        tr.expiring{background:#ffecec}
+        tr.overdue{background:#f8d7da}
+        .stats-grid{
+            display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+            gap:12px
+        }
+        .stat{
+            background:linear-gradient(180deg,#fff,#f8fbfc);
+            border:1px solid var(--border);
+            border-radius:10px;
+            padding:14px;
+            text-align:center
+        }
+        .stat .num{font-size:24px;font-weight:bold;color:var(--secondary);margin-top:6px}
+        .stat.primary .num{color:var(--primary)}
+        .stat.success .num{color:var(--success)}
+        .stat.warning .num{color:var(--warning)}
+        .stat.danger .num{color:var(--danger)}
+        .chart-wrap{position:relative;height:320px;width:100%}
+        .muted{color:#7f8c8d;font-size:12px}
+        .print-area{display:none;background:#fff;color:#000;padding:20px}
+        .modal-backdrop{
+            position:fixed;inset:0;
+            background:rgba(0,0,0,.38);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:3000;
+            padding:16px
+        }
+        .modal{
+            width:100%;
+            max-width:520px;
+            background:#fff;
+            border-radius:12px;
+            padding:18px;
+            box-shadow:0 10px 30px rgba(0,0,0,.22)
+        }
+        .toast-wrap{
+            position:fixed;
+            top:18px;
+            left:18px;
+            z-index:4000;
+            display:flex;
+            flex-direction:column;
+            gap:10px;
+            pointer-events:none
+        }
+        .toast{
+            min-width:260px;
+            max-width:360px;
+            background:#fff;
+            border-radius:10px;
+            box-shadow:0 10px 30px rgba(0,0,0,.16);
+            border:1px solid var(--border);
+            overflow:hidden;
+            pointer-events:auto
+        }
+        .toast-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            padding:10px 12px;
+            color:#fff;
+            font-weight:bold
+        }
+        .toast-body{padding:12px;font-size:13px;background:#fff}
+        .toast.success .toast-head{background:var(--success)}
+        .toast.info .toast-head{background:var(--info)}
+        .toast.warning .toast-head{background:var(--warning);color:#000}
+        .toast.danger .toast-head{background:var(--danger)}
+        .badge{
+            display:inline-block;
+            padding:4px 8px;
+            border-radius:999px;
+            font-size:12px;
+            background:#eef2f5;
+            color:#34495e
+        }
+        footer{
+            text-align:center;
+            padding:12px;
+            background:var(--secondary);
+            color:#fff;
+            font-size:12px;
+            border-top: 3px solid var(--primary);
+        }
+        #loginScreen{
+            position:fixed;inset:0;
+            background:var(--secondary);
+            z-index:1000;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:20px
+        }
+        .login-box{
+            background:#fff;
+            padding:30px;
+            border-radius:12px;
+            box-shadow:0 4px 16px rgba(0,0,0,.2);
+            width:360px;
+            text-align:center
+        }
+        .kpi-line{
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            margin-bottom:10px
+        }
+        .kpi{
+            flex:1;
+            min-width:180px;
+            padding:12px;
+            background:#fff;
+            border-radius:10px;
+            box-shadow:var(--shadow);
+            border:1px solid var(--border)
+        }
+        .kpi .label{font-size:12px;color:#7f8c8d}
+        .kpi .value{font-size:22px;font-weight:bold;color:var(--secondary);margin-top:6px}
+        @media print{
+            body *{visibility:hidden}
+            .print-area,.print-area *{visibility:visible}
+            .print-area{display:block;position:absolute;left:0;top:0}
+            #invoice-print-area{width:80mm;padding:6px;font-size:12px}
+            #lab-print-area{width:210mm;padding:20mm;font-size:14px}
+        }
+        @media (max-width:900px){
+            .app-shell{flex-direction:column}
+            .sidebar{width:100%}
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginScreen">
+    <div class="login-box">
+        <h2 style="color:var(--primary);margin-top:0">مجمع غسق الطبي</h2>
+        <p style="margin-bottom: 5px; font-weight: bold;">صيدلية ومختبر متطور</p>
+        <small class="muted" style="display: block; margin-bottom: 20px;">مشغل بواسطة أنظمة أمطار التقنية</small>
+        <div class="form-group" style="margin-bottom: 10px;"><input type="text" id="loginUser" placeholder="اسم المستخدم (admin)"></div>
+        <div class="form-group" style="margin-bottom: 15px;"><input type="password" id="loginPass" placeholder="كلمة المرور (1234)"></div>
+        <button class="btn btn-primary" style="width:100%" onclick="login()">دخول النظام</button>
+    </div>
+</div>
+
+<header>
+    <div>
+        <h2>صيدلية ومعمل غسق</h2>
+        <small id="welcomeManager" style="display:none;color:#f1c40f">المدير العام: أ. طارق علي حسن</small>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span id="currentUserDisplay"></span>
+        <button class="btn btn-danger" onclick="logout()">تسجيل خروج</button>
+    </div>
+</header>
+
+<div class="app-shell" id="mainContainer" style="display:none">
+    <div class="sidebar">
+        <div class="brand">
+            <strong>لوحة التنقل</strong><br>
+            <span class="muted" style="color:#dfe6e9">إدارة شاملة ونقاط بيع</span>
+        </div>
+        <button class="menu-admin" onclick="showScreen('dashboard', this)">الداشبورد والتقارير</button>
+        <button onclick="showScreen('sales', this)">الكاشير ونقاط البيع</button>
+        <button onclick="showScreen('lab', this)">المختبر والتحاليل</button>
+        <button onclick="showScreen('products', this)">الأدوية والمخزون</button>
+        <button onclick="showScreen('debts', this)">الديون والعملاء</button>
+        <button onclick="showScreen('expenses', this)">المصروفات والسحوبات</button>
+        <button class="menu-admin" onclick="showScreen('reports', this)">التقارير المتقدمة</button>
+        <button class="menu-admin" onclick="showScreen('hr', this)">شؤون الموظفين</button>
+    </div>
+
+    <div class="content">
+        <div id="dashboard" class="screen">
+            <h2>لوحة التحكم والمؤشرات المالية</h2>
+            <div class="card">
+                <div class="stats-grid">
+                    <div class="stat primary"><div>عدد الأدوية مسجلة</div><div class="num" id="statProducts">0</div></div>
+                    <div class="stat success"><div>إجمالي المبيعات</div><div class="num" id="statSales">0</div></div>
+                    <div class="stat warning"><div>إجمالي الديون</div><div class="num" id="statDebts">0</div></div>
+                    <div class="stat danger"><div>الأصناف الناقصة</div><div class="num" id="statLowStock">0</div></div>
+                </div>
+            </div>
+
+            <div class="card flex-row" style="background:#e8f8f5">
+                <div class="flex-1">
+                    <h3>صيانة البيانات والنسخ الاحتياطي</h3>
+                    <div class="toolbar">
+                        <button class="btn btn-primary" onclick="exportData()">تصدير نسخة احتياطية</button>
+                        <button class="btn btn-warning" onclick="document.getElementById('importFile').click()">استرجاع نسخة احتياطية</button>
+                        <input type="file" id="importFile" style="display:none" onchange="importData(event)">
+                        <button class="btn btn-dark" onclick="downloadCSV('products')">تصدير الأدوية CSV</button>
+                        <button class="btn btn-dark" onclick="downloadCSV('sales')">تصدير المبيعات CSV</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-row">
+                <div class="card flex-1"><h3>مخطط المبيعات والديون (بالجنيه)</h3><div class="chart-wrap"><canvas id="salesChart"></canvas></div></div>
+                <div class="card flex-1"><h3>تحليل المصروفات والسحوبات</h3><div class="chart-wrap"><canvas id="expenseChart"></canvas></div></div>
+            </div>
+
+            <div class="flex-row">
+                <div class="card flex-1">
+                    <h3 style="color:var(--danger)">أدوية قريبة انتهاء الصلاحية</h3>
+                    <table id="expiryTable"><thead><tr><th>الدواء</th><th>تاريخ الصلاحية</th><th>الحالة والمدة</th></tr></thead><tbody></tbody></table>
+                </div>
+                <div class="card flex-1">
+                    <h3 style="color:var(--warning)">نواقص المخزون الحرجة</h3>
+                    <table id="lowStockTable"><thead><tr><th>الدواء</th><th>المخزون الحالي</th><th>الحد الأدنى</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+        </div>
+
+        <div id="reports" class="screen">
+            <h2>التقارير المتقدمة والأرشفة</h2>
+            <div class="card">
+                <div class="flex-row">
+                    <div class="flex-1">
+                        <label>من تاريخ</label><input type="date" id="reportFrom">
+                    </div>
+                    <div class="flex-1">
+                        <label>إلى تاريخ</label><input type="date" id="reportTo">
+                    </div>
+                    <div class="flex-1">
+                        <label>نوع التقرير المراد استخراجه</label>
+                        <select id="reportType">
+                            <option value="all">التقرير الشامل للمجمع</option>
+                            <option value="sales">مبيعات الصيدلية فقط</option>
+                            <option value="debts">سجل الديون والعملاء</option>
+                            <option value="expenses">المصروفات والتدفقات الخارجة</option>
+                            <option value="lab">إيرادات وتقارير المختبر</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="toolbar">
+                    <button class="btn btn-primary" onclick="renderReports()">عرض وتحديث التقرير</button>
+                    <button class="btn btn-dark" onclick="printReportsPDF()">تصدير التقرير PDF</button>
+                </div>
+                <div id="reportsSummary" class="kpi-line"></div>
+                <div id="reportsTableWrap"></div>
+            </div>
+        </div>
+
+        <div id="products" class="screen">
+            <h2>إدارة الأدوية والمخازن</h2>
+            <div class="card flex-row">
+                <div class="flex-1">
+                    <label>اسم الدواء التجاري</label><input type="text" id="pName">
+                    <label>المادة الفعالة (العلمي)</label><input type="text" id="pActive">
+                    <label>مكان التخزين / الرف</label><input type="text" id="pShelf">
+                    <label>تاريخ نهاية الصلاحية</label><input type="date" id="pExpiry">
+                </div>
+                <div class="flex-1">
+                    <label>رقم الباركود أو الكود القصير</label><input type="text" id="pBarcode">
+                    <label>سعر البيع للجمهور (جنيه سوداني)</label><input type="number" id="pSell">
+                    <label>الكمية المتوفرة بالمخزن</label><input type="number" id="pStock">
+                    <label>حد النواقص والأمان</label><input type="number" id="pMinStock" value="5">
+                </div>
+            </div>
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="saveProduct()">حفظ الصنف</button>
+                <button class="btn btn-warning" onclick="clearProductForm()">مسح الاستمارة</button>
+            </div>
+            <div class="card">
+                <input type="text" id="searchMedicine" placeholder="بحث ذكي بالاسم / الباركود / المادة الفعالة..." oninput="renderProducts()">
+                <table id="productsTable">
+                    <thead><tr><th>الاسم التجاري</th><th>المادة الفعالة</th><th>الرف</th><th>الصلاحية</th><th>المخزون</th><th>السعر</th><th>إجراءات</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="sales" class="screen">
+            <h2>شاشة الكاشير والمبيعات السريعة</h2>
+            <div class="flex-row">
+                <div class="card flex-1">
+                    <div id="reader" style="display:none; margin-bottom: 10px;"></div>
+                    <button class="btn btn-info" onclick="toggleCamera()" style="width:100%;margin-bottom:10px">تشغيل / إيقاف كاميرا الباركود</button>
+                    <label>البحث السريع عن منتج</label>
+                    <input type="text" id="saleSearch" oninput="searchSaleProduct()" placeholder="اكتب اسم الدواء أو مرر الباركود">
+                    <select id="saleSelect" style="margin-top:5px"></select>
+                    <label style="margin-top: 10px;">الكمية المطلوبة</label>
+                    <input type="number" id="saleQty" value="1" min="1">
+                    <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="addToCart()">إضافة إلى سلة المبيعات</button>
+                </div>
+                <div class="card flex-1" style="flex:2">
+                    <table id="cartTable">
+                        <thead><tr><th>الدواء</th><th>الكمية</th><th>السعر Individual</th><th>الإجمالي</th><th>حذف</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                    <div class="flex-row" style="margin-top:15px;background:#f9f9f9;padding:10px;border-radius:8px">
+                        <div class="flex-1">
+                            <label>قيمة الخصم الممنوح (جنيه)</label>
+                            <input type="number" id="saleDiscount" value="0" min="0" oninput="updateCartTotal()">
+                            <label style="margin-top:5px;">منصة الدفع / بنك رقمي</label>
+                            <select id="salePayment" onchange="toggleDebtFields()">
+                                <option value="كاش">نقدًا (كاش)</option>
+                                <option value="تطبيق بنكك">تطبيق بنكك (موبايل موني)</option>
+                                <option value="تطبيق فوري">تطبيق فوري</option>
+                                <option value="أوكاش">أوكاش</option>
+                                <option value="آجل (دين)">بيع آجل (دين مالي)</option>
+                            </select>
+                        </div>
+                        <div class="flex-1" id="debtFields" style="display:none">
+                            <label>اسم العميل بالكامل</label><input type="text" id="saleCustomerName">
+                            <label>رقم هاتف العميل</label><input type="text" id="saleCustomerPhone">
+                        </div>
+                    </div>
+                    <h2 style="color:var(--danger);text-align:left; margin-top: 15px;">المبلغ المطلوب سداده: <span id="cartTotal">0</span></h2>
+                    <div class="toolbar">
+                        <button class="btn btn-primary" style="flex:1" onclick="checkout()">إتمام وطباعة الفاتورة</button>
+                        <button class="btn btn-dark" style="flex:1" onclick="saveInvoicePDF()">حفظ كـ PDF</button>
+                        <button class="btn btn-warning" style="flex:1" onclick="clearCart()">إلغاء الفاتورة</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="lab" class="screen">
+            <h2>وحدة المختبر والتحاليل الطبية</h2>
+            <div class="card flex-row">
+                <div class="flex-1">
+                    <label>اسم المريض الثلاثي</label><input type="text" id="lPatient">
+                    <label>الطبيب المعالج / المحول</label><input type="text" id="lDoctor">
+                    <label>اسم الفحص الطبي</label><input type="text" id="lTest">
+                </div>
+                <div class="flex-1">
+                    <label>النتيجة المخبرية (Result)</label><input type="text" id="lResult">
+                    <label>المعدلات الطبيعية للمرجع (Normal Range)</label><input type="text" id="lNormal">
+                    <label>رسوم الفحص (جنيه سوداني)</label><input type="number" id="lCost">
+                </div>
+            </div>
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="saveLabTest()">حفظ و طباعة الفحص فوراً</button>
+                <button class="btn btn-dark" onclick="saveLabPDF()">تصدير شهادة الفحص PDF</button>
+                <button class="btn btn-warning" onclick="clearLabForm()">مسح الحقول</button>
+            </div>
+            <div class="card">
+                <table id="labTable">
+                    <thead><tr><th>المريض</th><th>نوع الفحص</th><th>النتيجة المخبرية</th><th>التكلفة بالجنيه</th><th>إجراءات</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="debts" class="screen">
+            <h2>دفتر الديون والعملاء الآجلين</h2>
+            <div class="card">
+                <table id="debtsTable">
+                    <thead><tr><th>اسم العميل المدين</th><th>رقم الاتصال</th><th>المبلغ المستحق</th><th>تاريخ المديونية</th><th>إجراءات الإدارة</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="expenses" class="screen">
+            <h2>إدارة المصروفات والنثريات والسحوبات</h2>
+            <div class="card flex-row">
+                <div class="flex-1">
+                    <label>بند المعاملة</label>
+                    <select id="expType">
+                        <option value="مصروف">مصروفات تشغيلية (كهرباء، نفايات، حوافز...)</option>
+                        <option value="سحب">سحوبات شخصية ملاك</option>
+                    </select>
+                    <label>بيان الوصف / التفاصيل</label><input type="text" id="expDesc">
+                </div>
+                <div class="flex-1">
+                    <label>المبلغ المصروف (جنيه)</label><input type="number" id="expAmount">
+                    <label>تاريخ المعاملة</label><input type="date" id="expDate">
+                </div>
+            </div>
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="saveExpense()">تسجيل السند المالي</button>
+                <button class="btn btn-warning" onclick="clearExpenseForm()">تفريغ الحقول</button>
+            </div>
+            <div class="card">
+                <table id="expensesTable">
+                    <thead><tr><th>البند</th><th>الوصف والبيان</th><th>المبلغ بالجنيه</th><th>التاريخ</th><th>إجراءات</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="hr" class="screen">
+            <h2>شؤون الموظفين والرواتب</h2>
+            <div class="card">
+                <p>مساحة عمل لإدارة ملفات الموظفين، الرواتب، الغيابات، والمكافآت التشغيلية.</p>
+                <span class="badge">قيد التطوير المتقدم</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="invoice-print-area" class="print-area">
+    <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:5px">
+        <h2 style="margin:0">صيدلية ومعمل غسق</h2>
+        <small style="font-weight: bold;">إدارة: أ. طارق علي حسن</small><br>
+        <small id="invDate"></small>
+    </div>
+    <table style="width:100%;text-align:right;font-size:12px;margin-bottom:5px">
+        <tbody id="invBody"></tbody>
+    </table>
+    <div style="border-top:1px dashed #000;padding-top:5px; font-size:12px;">
+        <strong>طريقة السداد: </strong><span id="invPayMethod"></span><br>
+        <strong>الخصم الممنوح: </strong><span id="invDiscount"></span><br>
+        <strong>الإجمالي النهائي: <span id="invTotal"></span></strong>
+    </div>
+    <div style="text-align:center; margin-top:15px; font-size: 10px; border-top: 1px solid #ccc; padding-top:5px;">
+        <p>شكراً لزيارتكم - نتمنى لكم الشفاء العاجل</p>
+        <p style="font-size:8px; color:#555;">نظام غسق الطبي - تطوير شركة أمطار للحلول التقنية</p>
+    </div>
+</div>
+
+<div id="lab-print-area" class="print-area">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--primary);padding-bottom:10px">
+        <div><h1 style="color:var(--primary);margin:0">GHASAQ LAB</h1><p style="margin:0">Medical Laboratory Services</p></div>
+        <div style="text-align:right"><h1 style="color:var(--primary);margin:0">مختبر غسق الطبي</h1><p style="margin:0">التميز في التحاليل الطبية</p></div>
+    </div>
+    <div style="margin-top:20px;border:1px solid #ccc;padding:10px;border-radius:5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div><strong>Patient Name: </strong><span id="printLPatient"></span></div>
+        <div><strong>Ref. Doctor: </strong><span id="printLDoctor"></span></div>
+        <div><strong>Date: </strong><span id="printLDate"></span></div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;margin-top:30px">
+        <thead>
+            <tr style="background:var(--bg)">
+                <th style="padding:10px;border:1px solid #000;text-align:left">Test Description</th>
+                <th style="padding:10px;border:1px solid #000;text-align:center">Observed Result</th>
+                <th style="padding:10px;border:1px solid #000;text-align:center">Normal Range Reference</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="padding:10px;border:1px solid #000;text-align:left" id="printLTest"></td>
+                <td style="padding:10px;border:1px solid #000;text-align:center;font-weight:bold;color:var(--danger)" id="printLResult"></td>
+                <td style="padding:10px;border:1px solid #000;text-align:center" id="printLNormal"></td>
+            </tr>
+        </tbody>
+    </table>
+    <div style="margin-top:50px; display:flex; justify-content:space-between;">
+        <div><small>توقيع اختصاصي المختبر</small><br><br>__________________</div>
+        <div style="text-align:center;"><small>مختوم بواسطة نظام غسق الطبي</small><br><small>شركة أمطار للحلول التقنية</small></div>
+    </div>
+</div>
+
+<div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+        <h3 id="modalTitle">تنبيه النظام</h3>
+        <div id="modalMessage" style="margin:10px 0 18px"></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+            <button class="btn btn-dark" onclick="closeModal()">إلغاء وإغلاق</button>
+            <button id="modalConfirmBtn" class="btn btn-danger" style="display:none" onclick="confirmModalAction()">تأكيد الإجراء</button>
+        </div>
+    </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<footer>
+    <div>جميع الحقوق محفوظة © صيدلية ومعمل غسق 2026</div>
+    <div style="margin-top:4px; font-weight: normal; font-size:11px; color:#bdc3c7;">
+        تم التطوير والتصميم بواسطة: <strong>شركة أمطار للحلول التقنية</strong> - المهندس: عمر يوسف البطحاني
+    </div>
+</footer>
+
+<script>
+let db = {
+    users:[{user:"admin",pass:"1234",role:"admin"},{user:"cashier",pass:"1234",role:"cashier"}],
+    products:JSON.parse(localStorage.getItem('g_products')||'[]'),
+    sales:JSON.parse(localStorage.getItem('g_sales')||'[]'),
+    debts:JSON.parse(localStorage.getItem('g_debts')||'[]'),
+    lab:JSON.parse(localStorage.getItem('g_lab')||'[]'),
+    expenses:JSON.parse(localStorage.getItem('g_expenses')||'[]')
+};
+let currentUser=JSON.parse(localStorage.getItem('g_user')||'null');
+let cart=[];
+let html5QrcodeScanner=null;
+let salesChartInstance=null;
+let expenseChartInstance=null;
+let pendingAction=null;
+let editProductIndex=null;
+let editingLabIndex=null;
+let editingExpenseIndex=null;
+
+function saveDB(){localStorage.setItem('g_products',JSON.stringify(db.products));localStorage.setItem('g_sales',JSON.stringify(db.sales));localStorage.setItem('g_debts',JSON.stringify(db.debts));localStorage.setItem('g_lab',JSON.stringify(db.lab));localStorage.setItem('g_expenses',JSON.stringify(db.expenses))}
+function money(v){return `${Number(v||0).toLocaleString('en-US', {minimumFractionDigits: 0})} جنيه سوداني`}
+function toast(type,title,msg){let w=document.getElementById('toastWrap');let el=document.createElement('div');el.className=`toast ${type}`;el.innerHTML=`<div class="toast-head"><span>${title}</span><button style="background:none;border:none;color:inherit;cursor:pointer;font-size:16px" onclick="this.closest('.toast').remove()">×</button></div><div class="toast-body">${msg}</div>`;w.appendChild(el);setTimeout(()=>{if(el.parentNode)el.remove()},3500)}
+function showModal(title,message,confirmFn=null){document.getElementById('modalTitle').innerText=title;document.getElementById('modalMessage').innerHTML=message;let b=document.getElementById('modalConfirmBtn');if(confirmFn){pendingAction=confirmFn;b.style.display='inline-block'}else{pendingAction=null;b.style.display='none'}document.getElementById('modalBackdrop').style.display='flex'}
+function closeModal(){document.getElementById('modalBackdrop').style.display='none';pendingAction=null}
+function confirmModalAction(){if(typeof pendingAction==='function')pendingAction();closeModal()}
+
+// دالة تسجيل الدخول (المحسنة والمحمية)
+function login(){
+    let u=document.getElementById('loginUser').value.trim();
+    let p=document.getElementById('loginPass').value.trim();
+    let user=db.users.find(x=>x.user===u&&x.pass===p);
+    
+    if(user){
+        currentUser=user;
+        localStorage.setItem('g_user',JSON.stringify(user));
+        initApp();
+        toast('success','تم بنجاح','تم تسجيل الدخول الآمن لنظام غسق');
+    } else {
+        toast('danger','فشل في الدخول','اسم المستخدم أو كلمة المرور غير صحيحة');
+    }
+}
+
+function logout(){localStorage.removeItem('g_user');location.reload()}
+function initApp(){if(!currentUser)return;document.getElementById('loginScreen').style.display='none';document.getElementById('mainContainer').style.display='flex';document.getElementById('currentUserDisplay').innerText=`المستخدم الحالي: ${currentUser.role==='admin'?'المدير المسؤول':'كاشير الصيدلية'}`;if(currentUser.role==='admin'){document.getElementById('welcomeManager').style.display='block';document.querySelectorAll('.menu-admin').forEach(e=>e.style.display='block');showScreen('dashboard')}else{document.querySelectorAll('.menu-admin').forEach(e=>e.style.display='none');showScreen('sales')}}
+function setActiveMenu(btn){document.querySelectorAll('.sidebar button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active')}
+function showScreen(id,btn=null){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');setActiveMenu(btn);if(id==='products')renderProducts();if(id==='debts')renderDebts();if(id==='lab')renderLab();if(id==='dashboard')initDashboard();if(id==='sales')searchSaleProduct();if(id==='expenses')renderExpenses();if(id==='reports')renderReports()}
+function exportData(){let s="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(db));let a=document.createElement('a');a.href=s;a.download="Ghasaq_Backup_"+new Date().toLocaleDateString()+".json";document.body.appendChild(a);a.click();a.remove();toast('success','النسخ الاحتياطي','تم تصدير ملف البيانات بنجاح')}
+function importData(event){let file=event.target.files[0];if(!file)return;let reader=new FileReader();reader.onload=e=>{try{let imported=JSON.parse(e.target.result);if(imported.products&&imported.sales&&imported.debts&&imported.lab&&imported.expenses){db=Object.assign(db,imported);saveDB();toast('success','استرجاع قاعدة البيانات','تم استيراد واسترجاع ملف البيانات بنجاح المجمع');location.reload()}else toast('warning','ملف غير مدعوم','ملف النسخة الاحتياطية المرفوع غير مطابق لهيكلية نظام غسق')}catch(err){toast('danger','فشل العملية','حدث خطأ تقني في معالجة وقراءة ملف الـ JSON')}};reader.readAsText(file)}
+function clearProductForm(){['pName','pActive','pShelf','pExpiry','pBarcode','pSell','pStock','pMinStock'].forEach(id=>document.getElementById(id).value=id==='pMinStock'?5:'');editProductIndex=null}
+function saveProduct(){let name=document.getElementById('pName').value.trim();if(!name)return toast('warning','بيان مفقود','الرجاء كتابة اسم الدواء التجاري أولاً');let p={name,active:document.getElementById('pActive').value.trim(),shelf:document.getElementById('pShelf').value.trim(),expiry:document.getElementById('pExpiry').value,barcode:document.getElementById('pBarcode').value.trim(),sell:+document.getElementById('pSell').value||0,stock:+document.getElementById('pStock').value||0,minStock:+document.getElementById('pMinStock').value||5};if(editProductIndex===null)db.products.push(p);else db.products[editProductIndex]=p;saveDB();renderProducts();clearProductForm();toast('success','تحديث المخزون','تم حفظ وتدقيق صنف الدواء بالمخزن');refreshDashboard()}
+function editProduct(i){let p=db.products[i];editProductIndex=i;document.getElementById('pName').value=p.name||'';document.getElementById('pActive').value=p.active||'';document.getElementById('pShelf').value=p.shelf||'';document.getElementById('pExpiry').value=p.expiry||'';document.getElementById('pBarcode').value=p.barcode||'';document.getElementById('pSell').value=p.sell||0;document.getElementById('pStock').value=p.stock||0;document.getElementById('pMinStock').value=p.minStock||5;showScreen('products')}
+function deleteProduct(i){showModal("تأكيد حذف صنف دائم","هل أنت متأكد من رغبتك في مسح هذا الدواء من النظام نهائياً؟",()=>{db.products.splice(i,1);saveDB();renderProducts();refreshDashboard();toast('success','إجراء إدارة','تم حذف الصنف من سجلات المخزن')})}
+function renderProducts(){let q=(document.getElementById('searchMedicine')?.value||'').toLowerCase(),tbody=document.querySelector('#productsTable tbody');tbody.innerHTML='';db.products.forEach((p,i)=>{if(![p.name,p.barcode,p.active].join(' ').toLowerCase().includes(q))return;let cls=(p.stock<=p.minStock)?'low-stock':'';tbody.innerHTML+=`<tr class="${cls}"><td>${p.name||''}</td><td>${p.active||''}</td><td>${p.shelf||''}</td><td>${p.expiry||''}</td><td>${p.stock||0}</td><td>${p.sell.toFixed(0)} ج.س</td><td><button class="btn btn-info btn-sm" onclick="editProduct(${i})">تعديل</button> <button class="btn btn-danger btn-sm" onclick="deleteProduct(${i})">حذف</button></td></tr>`})}
+function isExpiringSoon(dateStr){if(!dateStr)return{cls:'',text:'-'};let exp=new Date(dateStr),today=new Date(),diff=Math.ceil((exp-today)/(1000*60*60*24));if(diff<0)return{cls:'overdue',text:`منتهي الصلاحية منذ ${Math.abs(diff)} يوم`};if(diff<=90)return{cls:'expiring',text:`تنبيه حرج - ينتهي خلال ${diff} يوم`};return{cls:'',text:`صالح (متبقي ${diff} يوم)`}}
+function initDashboard(){let expTbody=document.querySelector('#expiryTable tbody'),lowTbody=document.querySelector('#lowStockTable tbody');if(expTbody) expTbody.innerHTML='';if(lowTbody) lowTbody.innerHTML='';let totalSales=db.sales.reduce((s,x)=>s+(+x.total||0),0),totalDebts=db.debts.reduce((s,x)=>s+(+x.amount||0),0),lowStockCount=db.products.filter(p=>(+p.stock||0)<= (+p.minStock||0)).length;document.getElementById('statProducts').innerText=db.products.length;document.getElementById('statSales').innerText=totalSales.toLocaleString('en-US', {maximumFractionDigits:0}) + " ج.س";document.getElementById('statDebts').innerText=totalDebts.toLocaleString('en-US', {maximumFractionDigits:0}) + " ج.س";document.getElementById('statLowStock').innerText=lowStockCount;db.products.forEach(p=>{let ex=isExpiringSoon(p.expiry);if(ex.cls||ex.text.includes('متبقي')){if(expTbody) expTbody.innerHTML+=`<tr class="${ex.cls}"><td>${p.name||''}</td><td>${p.expiry||''}</td><td>${ex.text}</td></tr>`}if((+p.stock||0)<= (+p.minStock||0)){if(lowTbody) lowTbody.innerHTML+=`<tr class="low-stock"><td>${p.name||''}</td><td>${p.stock||0}</td><td>${p.minStock||0}</td></tr>`}});renderCharts()}
+function renderCharts(){if(salesChartInstance)salesChartInstance.destroy();if(expenseChartInstance)expenseChartInstance.destroy();let c1=document.getElementById('salesChart');if(c1){let ctx1=c1.getContext('2d');salesChartInstance=new Chart(ctx1,{type:'bar',data:{labels:['إجمالي المبيعات المحصلة','الديون المعلقة آجل'],datasets:[{label:'المالية العامة (بالجنيه السوداني)',data:[db.sales.reduce((s,x)=>s+(+x.total||0),0),db.debts.reduce((s,x)=>s+(+x.amount||0),0)],backgroundColor:['#27ae60','#e74c3c']}]},options:{responsive:true,maintainAspectRatio:false}})}let c2=document.getElementById('expenseChart');if(c2){let ctx2=c2.getContext('2d');expenseChartInstance=new Chart(ctx2,{type:'doughnut',data:{labels:['مصروفات تشغيلية','سحوبات الملاك'],datasets:[{data:[db.expenses.filter(x=>x.type==='مصروف').reduce((s,x)=>s+(+x.amount||0),0),db.expenses.filter(x=>x.type==='سحب').reduce((s,x)=>s+(+x.amount||0),0)],backgroundColor:['#2980b9','#f39c12']}]},options:{responsive:true,maintainAspectRatio:false}})}}
+function refreshDashboard(){if(document.getElementById('dashboard').classList.contains('active'))initDashboard()}
+function toggleDebtFields(){document.getElementById('debtFields').style.display=(document.getElementById('salePayment').value==='آجل (دين)')?'block':'none'}
+function searchSaleProduct(val=null){let q=(val||document.getElementById('saleSearch').value||'').toLowerCase(),sel=document.getElementById('saleSelect');sel.innerHTML='';db.products.forEach((p,i)=>{if([p.name,p.barcode,p.active].join(' ').toLowerCase().includes(q))sel.innerHTML+=`<option value="${i}">${p.name} | السعر: ${p.sell} ج.س | المخزون: ${p.stock}</option>`})}
+function addToCart(){let i=document.getElementById('saleSelect').value,qty=+document.getElementById('saleQty').value||1;if(i===''||qty<=0)return;let p=db.products[+i];if(!p)return;if(p.stock<=0){let alts=db.products.filter(x=>x.active===p.active&&x.name!==p.name&&x.stock>0);return showModal("المخزون نافد بالكامل",alts.length?("البدائل الدوائية المتوفرة ذات نفس المادة الفعالة:<br>"+alts.map(a=>`- ${a.name} (متوفر له كمية)`).join('<br>')):"عذراً لا توجد بدائل مسجلة تحتوي على نفس المادة الفعالة حالياً")}if(p.stock<qty)return toast('warning','عجز بالمخزون','الكمية المطلوبة في الفاتورة تتعدى المتوفر حالياً');let idx=cart.findIndex(x=>x.i===+i);if(idx>-1){cart[idx].qty+=qty;cart[idx].total=cart[idx].qty*cart[idx].price}else cart.push({i:+i,name:p.name,qty,price:p.sell,total:p.sell*qty});updateCartTotal();toast('success','أضيف للسلة','تمت إضافة الدواء إلى الفاتورة المؤقتة')}
+function updateCartTotal(){let tbody=document.querySelector('#cartTable tbody');tbody.innerHTML='';let sub=0;cart.forEach((c,idx)=>{sub+=c.total;tbody.innerHTML+=`<tr><td>${c.name}</td><td>${c.qty}</td><td>${c.price}</td><td>${c.total}</td><td><button class="btn btn-danger btn-sm" onclick="removeFromCart(${idx})">X</button></td></tr>`});let discount=+document.getElementById('saleDiscount').value||0;document.getElementById('cartTotal').innerText=money(Math.max(0,sub-discount))}
+function removeFromCart(idx){cart.splice(idx,1);updateCartTotal()}
+function clearCart(){cart=[];updateCartTotal();toast('info','إلغاء السلة','تم تفريغ الفاتورة بنجاح')}
+function buildInvoice(){let sub=cart.reduce((s,c)=>s+c.total,0),discount=+document.getElementById('saleDiscount').value||0,finalTotal=Math.max(0,sub-discount),pm=document.getElementById('salePayment').value,date=new Date().toLocaleString('ar-SA');document.getElementById('invDate').innerText=date;document.getElementById('invPayMethod').innerText=pm;document.getElementById('invDiscount').innerText=money(discount);document.getElementById('invTotal').innerText=money(finalTotal);let b=document.getElementById('invBody');b.innerHTML='';cart.forEach(c=>b.innerHTML+=`<tr><td>${c.name} x${c.qty}</td><td>${c.total} ج.س</td></tr>`);return{finalTotal,pm,date}}
+function checkout(){if(cart.length===0)return toast('warning','فاتورة فارغة','الرجاء إضافة أصناف دوائية أولاً لإتمام إجراء البيع');let {finalTotal,pm,date}=buildInvoice();if(pm==='آجل (دين)'){let cName=document.getElementById('saleCustomerName').value.trim(),cPhone=document.getElementById('saleCustomerPhone').value.trim();if(!cName)return toast('warning','بيان مطلوب','يجب كتابة اسم العميل بشكل صحيح لتسجيل مديونية الآجل في النظام');db.debts.push({name:cName,phone:cPhone,amount:finalTotal,date})}cart.forEach(c=>{let p=db.products[c.i];if(p)p.stock-=c.qty});db.sales.push({date,total:finalTotal,payment:pm,items:JSON.parse(JSON.stringify(cart))});saveDB();renderProducts();renderDebts();refreshDashboard();toast('success','عملية ناجحة','تم تسجيل البيع وتحديث أرصدة المخازن');setTimeout(()=>window.print(),100);clearCart()}
+function saveInvoicePDF(){if(cart.length===0)return toast('warning','تنبيه الفاتورة','الفاتورة فارغة، لا يوجد بيانات لتصديرها PDF');buildInvoice();html2pdf().set({margin:.2,filename:`Ghasaq_Invoice_${Date.now()}.pdf`,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(document.getElementById('invoice-print-area')).save()}
+
+// دالة الكاميرا والباركود المتكاملة (المعدلة والمحمية بالكامل من التعليق والأخطاء المفاجئة)
+async function toggleCamera(){
+    const reader = document.getElementById('reader');
+    if (!reader) return;
+
+    if (reader.style.display === 'none') {
+        reader.style.display = 'block';
+        
+        // التطهير والتصفيير التام لأي جلسة فحص جارية في الخلفية لمنع توقف الأنبوب أو المتصفح
+        if (html5QrcodeScanner) {
+            try {
+                await html5QrcodeScanner.clear();
+            } catch (e) {
+                console.warn("تنبيه تنظيف الفاحص:", e);
+            }
+            html5QrcodeScanner = null;
+        }
+        
+        // بناء كائن فحص مستقل وجديد آمن
+        html5QrcodeScanner = new Html5Qrcode("reader");
+        
+        html5QrcodeScanner.start(
+            { facingMode: "environment" },
+            { fps: 12, qrbox: 250 },
+            async (txt) => {
+                document.getElementById('saleSearch').value = txt;
+                searchSaleProduct(txt);
+                
+                // إغلاق الكاميرا تلقائياً بعد رصد الكود بنجاح لتوفير موارد الجهاز ومنع التعليق
+                if (html5QrcodeScanner) {
+                    try {
+                        await html5QrcodeScanner.clear();
+                    } catch (e) {}
+                    html5QrcodeScanner = null;
+                }
+                reader.style.display = 'none';
+                toast('success', 'تم قراءة الكود', 'تم رصد الباركود بنجاح والبحث جارٍ في المخزن الفعلي');
+            }
+        ).catch(err => {
+            console.error(err);
+            toast('danger', 'خطأ تشغيل الكاميرا', 'تأكد من منح صلاحيات الكاميرا للمتصفح أو استخدام بروتوكول آمن HTTPS');
+            reader.style.display = 'none';
+        });
+    } else {
+        // إغلاق الكاميرا يدوياً عند الضغط مرة أخرى وتطهير الذاكرة كلياً
+        if (html5QrcodeScanner) {
+            try {
+                await html5QrcodeScanner.clear();
+            } catch (e) {}
+            html5QrcodeScanner = null;
+        }
+        reader.style.display = 'none';
+    }
+}
+
+function clearLabForm(){['lPatient','lDoctor','lTest','lResult','lNormal','lCost'].forEach(id=>document.getElementById(id).value='');editingLabIndex=null}
+function saveLabTest(){let pt=document.getElementById('lPatient').value.trim(),doc=document.getElementById('lDoctor').value.trim(),test=document.getElementById('lTest').value.trim(),res=document.getElementById('lResult').value.trim(),norm=document.getElementById('lNormal').value.trim(),cost=document.getElementById('lCost').value||0;if(!pt||!test)return toast('warning','بيانات ناقصة','يجب تعبئة حقل المريض ونوع الفحص المطلوب بشكل إجباري');let date=new Date().toLocaleDateString('en-GB'),item={pt,doc,test,res,norm,cost,date};if(editingLabIndex===null)db.lab.push(item);else db.lab[editingLabIndex]=item;saveDB();renderLab();document.getElementById('printLPatient').innerText=pt;document.getElementById('printLDoctor').innerText=doc;document.getElementById('printLDate').innerText=date;document.getElementById('printLTest').innerText=test;document.getElementById('printLResult').innerText=res;document.getElementById('printLNormal').innerText=norm;toast('success','المختبر','تم حفظ نتيجة الفحص الطبي وتجهيز استمارة الطباعة الرسمية');setTimeout(()=>window.print(),100);clearLabForm()}
+function saveLabPDF(){let pt=document.getElementById('lPatient').value.trim(),doc=document.getElementById('lDoctor').value.trim(),test=document.getElementById('lTest').value.trim(),res=document.getElementById('lResult').value.trim(),norm=document.getElementById('lNormal').value.trim(),date=new Date().toLocaleDateString('en-GB');document.getElementById('printLPatient').innerText=pt;document.getElementById('printLDoctor').innerText=doc;document.getElementById('printLDate').innerText=date;document.getElementById('printLTest').innerText=test;document.getElementById('printLResult').innerText=res;document.getElementById('printLNormal').innerText=norm;html2pdf().set({margin:8,filename:`Ghasaq_Lab_Report_${Date.now()}.pdf`,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(document.getElementById('lab-print-area')).save()}
+function renderLab(){let tbody=document.querySelector('#labTable tbody');if(!tbody) return;tbody.innerHTML='';db.lab.forEach((l,i)=>tbody.innerHTML+=`<tr><td>${l.pt||''}</td><td>${l.test||''}</td><td>${l.res||''}</td><td>${Number(l.cost).toFixed(0)} ج.س</td><td><button class="btn btn-info btn-sm" onclick="editLab(${i})">تعديل</button> <button class="btn btn-danger btn-sm" onclick="deleteLab(${i})">حذف</button></td></tr>`)}
+function editLab(i){let l=db.lab[i];editingLabIndex=i;document.getElementById('lPatient').value=l.pt||'';document.getElementById('lDoctor').value=l.doc||'';document.getElementById('lTest').value=l.test||'';document.getElementById('lResult').value=l.res||'';document.getElementById('lNormal').value=l.norm||'';document.getElementById('lCost').value=l.cost||'';showScreen('lab')}
+function deleteLab(i){showModal("حذف فحص مخبري","هل أنت متأكد من رغبتك في حذف تقرير هذا الفحص نهائياً؟",()=>{db.lab.splice(i,1);saveDB();renderLab();toast('success','تحديث الأرشفة','تم حذف السند المخبري بنجاح')})}
+function renderDebts(){let tbody=document.querySelector('#debtsTable tbody');if(!tbody) return;tbody.innerHTML='';db.debts.forEach((d,i)=>tbody.innerHTML+=`<tr><td>${d.name||''}</td><td>${d.phone||''}</td><td>${Number(d.amount).toFixed(0)} ج.س</td><td>${d.date||''}</td><td><button class="btn btn-primary btn-sm" onclick="settleDebt(${i})">تحصيل وسداد</button> <button class="btn btn-danger btn-sm" onclick="deleteDebt(${i})">إسقاط وحذف</button></td></tr>`)}
+function settleDebt(i){showModal("تأكيد السداد النقدي","هل قام العميل بسداد كامل المبلغ المستحق عليه وإغلاق المديونية؟",()=>{db.debts.splice(i,1);saveDB();renderDebts();refreshDashboard();toast('success','تسوية مالية','تم سداد المديونية وإدراج التحصيل بالأرصدة')})}
+function deleteDebt(i){showModal("إسقاط وشطب مديونية","هل تريد شطب هذا الدين وإزالته تماماً من سجل الضمان والعملاء؟",()=>{db.debts.splice(i,1);saveDB();renderDebts();refreshDashboard();toast('success','دفتر الحسابات','تم حذف المديونية المعلقة')})}
+function clearExpenseForm(){document.getElementById('expType').value='مصروف';document.getElementById('expDesc').value='';document.getElementById('expAmount').value='';document.getElementById('expDate').value='';editingExpenseIndex=null}
+function saveExpense(){let type=document.getElementById('expType').value,desc=document.getElementById('expDesc').value.trim(),amount=+document.getElementById('expAmount').value||0,date=document.getElementById('expDate').value||new Date().toISOString().slice(0,10);if(!desc||amount<=0)return toast('warning','بيانات مفقودة','يرجى إدخال مبلغ الحركة المالي بشكل صحيح مع كتابة وصف دقيق للبند');let item={type,desc,amount,date};if(editingExpenseIndex===null)db.expenses.push(item);else db.expenses[editingExpenseIndex]=item;saveDB();renderExpenses();refreshDashboard();clearExpenseForm();toast('success','القيود اليومية','تم قيد الحركة بنجاح في سجل التدفق الخارجي')}
+function renderExpenses(){let tbody=document.querySelector('#expensesTable tbody');if(!tbody)return;tbody.innerHTML='';db.expenses.forEach((e,i)=>tbody.innerHTML+=`<tr><td>${e.type||''}</td><td>${e.desc||''}</td><td>${Number(e.amount).toFixed(0)} ج.س</td><td>${e.date||''}</td><td><button class="btn btn-info btn-sm" onclick="editExpense(${i})">تعديل</button> <button class="btn btn-danger btn-sm" onclick="deleteExpense(${i})">حذف</button></td></tr>`)}
+function editExpense(i){let e=db.expenses[i];editingExpenseIndex=i;document.getElementById('expType').value=e.type||'مصروف';document.getElementById('expDesc').value=e.desc||'';document.getElementById('expAmount').value=e.amount||'';document.getElementById('expDate').value=e.date||'';showScreen('expenses')}
+function deleteExpense(i){showModal("تأكيد حذف القيد المالي","هل تريد إزالة سند المصروفات هذا من السجلات الحسابية؟",()=>{db.expenses.splice(i,1);saveDB();renderExpenses();refreshDashboard();toast('success','تحديث النقدية','تم حذف حركة السند بنجاح')})}
+function renderReports(){
+    let from=document.getElementById('reportFrom').value||'1900-01-01';
+    let to=document.getElementById('reportTo').value||'2999-12-31';
+    let type=document.getElementById('reportType').value;
+    
+    let getIsoDate = dStr => {
+        if(!dStr) return '';
+        let clean = dStr.replace(/[\u200B-\u200D\uFEFF]/g, '').split(' ')[0];
+        let parts = clean.split('/');
+        if(parts.length === 3) {
+            let day = parts[1].padStart(2, '0');
+            let month = parts[0].padStart(2, '0');
+            let year = parts[2];
+            return `${year}-${month}-${day}`;
+        }
+        return dStr.slice(0,10);
+    };
+    
+    let inRange = d => {
+        let x = getIsoDate(d);
+        return x >= from && x <= to;
+    };
+    
+    let summary=document.getElementById('reportsSummary');
+    let wrap=document.getElementById('reportsTableWrap');
+    if(!summary || !wrap) return;
+    
+    let sales=db.sales.filter(x=>inRange(x.date));
+    let debts=db.debts.filter(x=>inRange(x.date));
+    let expenses=db.expenses.filter(x=>inRange(x.date));
+    let labs=db.lab.filter(x=>inRange(x.date));
+    let cards='';
+    if(type==='all'||type==='sales') cards+=`<div class="kpi"><div class="label">مبيعات الصيدلية المفلترة</div><div class="value">${sales.reduce((s,x)=>s+(+x.total||0),0).toLocaleString()} ج.س</div></div>`;
+    if(type==='all'||type==='debts') cards+=`<div class="kpi"><div class="label">الديون خلال الفترة</div><div class="value">${debts.reduce((s,x)=>s+(+x.amount||0),0).toLocaleString()} ج.س</div></div>`;
+    if(type==='all'||type==='expenses') cards+=`<div class="kpi"><div class="label">المصروفات والسحوبات</div><div class="value">${expenses.reduce((s,x)=>s+(+x.amount||0),0).toLocaleString()} ج.س</div></div>`;
+    if(type==='all'||type==='lab') cards+=`<div class="kpi"><div class="label">عدد فحوصات المختبر</div><div class="value">${labs.length} فحص</div></div>`;
+    summary.innerHTML=cards;
+    let html='';
+    if(type==='sales'||type==='all') html+=`<h3>كشف مبيعات الصيدلية</h3><table><thead><tr><th>التاريخ والوقت</th><th>الإجمالي المالي</th><th>طريقة السداد</th></tr></thead><tbody>${sales.map(s=>`<tr><td>${s.date||''}</td><td>${Number(s.total).toFixed(0)} ج.س</td><td>${s.payment||''}</td></tr>`).join('')}</tbody></table>`;
+    if(type==='debts'||type==='all') html+=`<h3>سجل الديون والعملاء الآجلين</h3><table><thead><tr><th>اسم العميل المدين</th><th>الهاتف</th><th>مبلغ المديونية</th><th>التاريخ</th></tr></thead><tbody>${debts.map(d=>`<tr><td>${d.name||''}</td><td>${d.phone||''}</td><td>${Number(d.amount).toFixed(0)} ج.س</td><td>${d.date||''}</td></tr>`).join('')}</tbody></table>`;
+    if(type==='expenses'||type==='all') html+=`<h3>سجل الخزينة والمصروفات</h3><table><thead><tr><th>البند</th><th>بيان الوصف</th><th>المبلغ المستهلك</th><th>التاريخ</th></tr></thead><tbody>${expenses.map(e=>`<tr><td>${e.type||''}</td><td>${e.desc||''}</td><td>${Number(e.amount).toFixed(0)} ج.س</td><td>${e.date||''}</td></tr>`).join('')}</tbody></table>`;
+    if(type==='lab'||type==='all') html+=`<h3>كشف المعمل والفحوصات</h3><table><thead><tr><th>اسم المريض</th><th>نوع الفحص الطبي</th><th>النتيجة</th><th>التاريخ</th></tr></thead><tbody>${labs.map(l=>`<tr><td>${l.pt||''}</td><td>${l.test||''}</td><td>${l.res||''}</td><td>${l.date||''}</td></tr>`).join('')}</tbody></table>`;
+    wrap.innerHTML=html||'<p style="padding:15px; text-align:center;">لا توجد حركة مالية مسجلة خلال هذا النطاق المختار للتواريخ.</p>';
+}
+function printReportsPDF(){html2pdf().set({margin:8,filename:`Ghasaq_Advanced_Report_${Date.now()}.pdf`,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(document.getElementById('reports')).save()}
+function downloadCSV(type){let rows=[],name='';if(type==='products'){name='ghasaq_products.csv';rows=[["name","active","shelf","expiry","barcode","sell","stock","minStock"]];db.products.forEach(p=>rows.push([p.name||'',p.active||'',p.shelf||'',p.expiry||'',p.barcode||'',p.sell||0,p.stock||0,p.minStock||0]))}else if(type==='sales'){name='ghasaq_sales.csv';rows=[["date","total","payment","items"]];db.sales.forEach(s=>rows.push([s.date||'',s.total||0,s.payment||'',(s.items||[]).map(i=>`${i.name} x${i.qty}`).join(' | ')]))}let csv=rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(',')).join('\n');let blob=new Blob(["\ufeff"+csv],{type:'text/csv;charset=utf-8;'});let link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;link.click()}
+window.addEventListener('beforeprint',()=>{if(salesChartInstance)salesChartInstance.resize(600,400);if(expenseChartInstance)expenseChartInstance.resize(600,400)})
+window.addEventListener('afterprint',()=>{if(salesChartInstance)salesChartInstance.resize();if(expenseChartInstance)expenseChartInstance.resize()})
+
+// نافذة التجهيز الأولية المحمية
+window.onload=()=>{
+    if(currentUser) initApp();
+    updateCartTotal();
+    clearExpenseForm();
+}
+</script>
+</body>
+</html>
